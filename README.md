@@ -38,7 +38,7 @@ Most proxy clients either set a **system-wide Windows proxy** (affecting every a
 
 1. **Start your local proxy** (e.g. `pattng`, Clash, or v2rayN listening on `127.0.0.1:7890`).
 2. **Configure (optional):** Double-click **`configure.bat`** to customize the port, protocol, or `.exe` path and generate **`Muse with proxy.lnk`**.
-3. **Launch:** Double-click **`Muse with proxy.lnk`** (or **`start.bat`**).
+3. **Launch:** Double-click **`start.bat`** (on first run, it automatically creates **`Muse with proxy.lnk`** on your **Desktop**) or use the Desktop shortcut directly.
 
 > If Muse is already running without a proxy, Muse Proxy cleanly stops the existing background processes first so the new proxied instance takes over.
 

@@ -90,6 +90,7 @@ $StateDir = if ($StateDirValue) {
 $LogDir = Join-Path $StateDir "Logs"
 $LogFile = Join-Path $LogDir "muse-proxy.log"
 $PidFile = Join-Path $StateDir "muse.pid"
+$FirstRunMarker = Join-Path $StateDir ".desktop_shortcut_created"
 
 New-Item -ItemType Directory -Force -Path $StateDir, $LogDir | Out-Null
 
@@ -571,7 +572,23 @@ function Invoke-Configure {
   New-MuseShortcut -AlsoDesktop:$alsoDesktop
 }
 
+function Ensure-FirstRunDesktopShortcut {
+  if (Test-Path -LiteralPath $FirstRunMarker -PathType Leaf) {
+    return
+  }
+
+  try {
+    New-MuseShortcut -AlsoDesktop
+    Set-Content -LiteralPath $FirstRunMarker -Value (Get-Date -Format "o") -Encoding ASCII
+    Write-Log "Created first-run Desktop shortcut."
+  } catch {
+    Write-Warning "Failed to create Desktop shortcut on first run: $($_.Exception.Message)"
+    Write-Log "First-run Desktop shortcut failed: $($_.Exception.Message)"
+  }
+}
+
 function Start-Muse {
+  Ensure-FirstRunDesktopShortcut
   $exe = Get-MuseExecutable
 
   Write-Host "Starting Muse with proxy..."
