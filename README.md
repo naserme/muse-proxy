@@ -1,27 +1,70 @@
+<div align="center">
+
 # Muse Proxy
 
-[فارسی (Persian README)](README.fa.md)
+**Per-app local proxy launcher for Muse Agent on Windows**  
+Route **only** Muse traffic through your local proxy (`127.0.0.1:7890`, Clash, v2rayN, pattng, etc.) without enabling a Windows system-wide proxy or TUN mode.
 
-A lightweight Windows launcher that routes **only** **Muse Agent** (`Facebook.Muse`) traffic through your local proxy (such as `127.0.0.1:7890` from `pattng`, Clash, v2rayN, etc.) — without enabling a system-wide Windows proxy or full TUN mode.
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows)](https://github.com/naserme/muse-proxy)
+[![Runtime](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?style=for-the-badge&logo=powershell)](https://github.com/naserme/muse-proxy)
+[![Target](https://img.shields.io/badge/Muse-Microsoft%20Store%20%26%20EXE-7C3AED?style=for-the-badge)](https://github.com/naserme/muse-proxy)
+[![Proxy](https://img.shields.io/badge/Protocol-HTTP%20%7C%20SOCKS5-10B981?style=for-the-badge)](https://github.com/naserme/muse-proxy)
+
+[English](README.md) · [فارسی (Persian)](README.fa.md)
+
+</div>
+
+---
+
+## Why Muse Proxy?
+
+Most proxy clients either set a **system-wide Windows proxy** (affecting every app on your PC) or require **TUN/VPN mode**. **Muse Proxy** isolates the proxy configuration strictly to **Muse Agent** (`Facebook.Muse`) — including both its **.NET HTTP stack** and **WebView2** browser host — and leaves the rest of Windows untouched.
 
 ## Features
 
-- **Per-App Proxy Only:** Keeps Windows system proxy untouched; only Muse receives the proxy settings.
-- **Microsoft Store & Standalone Support:** Works with the Microsoft Store version (`Facebook.Muse`) as well as standalone `.exe` installations.
-- **Auto-Detect or Manual `.exe`:** Automatically detects `Muse.Root.exe` / `Muse.exe` (from running processes, Store Appx manifest, common install folders, or Start Menu shortcuts), or lets you specify a custom `.exe` path.
-- **Configurable Port & Protocol:** Easily change the proxy host, port, and protocol (`http` or `socks5`) via `configure.bat`, `config.json`, CLI flags, or environment variables.
-- **Dedicated Shortcut:** Generates `Muse with proxy.lnk` with the Muse icon (optionally on your Desktop as well).
-- **WebView2 + .NET Support:** Passes both standard proxy environment variables (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`) and `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`.
+| Feature | Description |
+| :--- | :--- |
+| **Per-App Isolation** | Routes only Muse traffic through your local proxy; system proxy remains off. |
+| **Store & Standalone Support** | Works seamlessly with Microsoft Store (`Facebook.Muse` MSIX/Appx) and standalone `.exe` builds. |
+| **Auto-Detect or Manual `.exe`** | Finds `Muse.Root.exe` / `Muse.exe` automatically, or lets you pin a custom path. |
+| **Flexible Port & Protocol** | Configure host, port, and protocol (`http` or `socks5`) via wizard, JSON, CLI, or env vars. |
+| **One-Click Shortcut** | Generates **`Muse with proxy.lnk`** with the official Muse icon (and optional Desktop copy). |
+| **WebView2 + .NET Ready** | Injects `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, and `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`. |
+| **Live Port Check & Logs** | Warns if your local proxy port isn't listening and logs runs to `%LOCALAPPDATA%\muse-proxy\Logs`. |
+
+---
 
 ## Quick Start
 
-1. Make sure your local proxy client (e.g. `pattng` on port `7890`) is running.
-2. Double-click **`configure.bat`** (optional if you use the default `http://127.0.0.1:7890` and auto-detect) to set your port/path and generate **`Muse with proxy.lnk`**.
-3. Double-click **`Muse with proxy.lnk`** (or **`start.bat`**) to launch Muse through your local proxy.
+1. **Start your local proxy** (e.g. `pattng`, Clash, or v2rayN listening on `127.0.0.1:7890`).
+2. **Configure (optional):** Double-click **`configure.bat`** to customize the port, protocol, or `.exe` path and generate **`Muse with proxy.lnk`**.
+3. **Launch:** Double-click **`Muse with proxy.lnk`** (or **`start.bat`**).
+
+> If Muse is already running without a proxy, Muse Proxy cleanly stops the existing background processes first so the new proxied instance takes over.
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[Muse with proxy.lnk / start.bat] --> B[muse-proxy.ps1]
+    B --> C{Resolve Executable}
+    C -->|Auto| D[Running Process / Store Appx / Known Paths]
+    C -->|Manual| E[config.json exePath / MUSE_EXE]
+    D & E --> F[Stop stale Muse processes]
+    F --> G[Set HKCU Environment + WM_SETTINGCHANGE]
+    G --> H[Launch Muse.Root.exe + WebView2 via Proxy]
+    H --> I[Restore HKCU Environment Immediately]
+```
+
+Because Microsoft Store (`Appx` / `MSIX`) apps launched through `shell:AppsFolder\...` inherit user environment variables from **Explorer** rather than the terminal, `muse-proxy.ps1` temporarily writes the proxy variables to `HKCU:\Environment`, broadcasts `WM_SETTINGCHANGE`, waits for `Muse.Root.exe` to start, and immediately restores `HKCU:\Environment` to its exact previous state.
+
+---
 
 ## Configuration
 
-Settings are stored in `config.json`:
+### 1. `config.json`
 
 ```json
 {
@@ -33,17 +76,17 @@ Settings are stored in `config.json`:
 }
 ```
 
-- Leave `"exePath": ""` for **automatic detection**, or set it to a full path like `"C:\\Path\\To\\Muse.Root.exe"`.
+- Set `"exePath": ""` for **automatic detection**, or provide a full path such as `"C:\\Path\\To\\Muse.Root.exe"`.
 
-### Interactive Setup
+### 2. Interactive Wizard
 
-Run `configure.bat` or:
+Double-click **`configure.bat`** or run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\muse-proxy.ps1 configure
 ```
 
-### Non-Interactive CLI Configuration
+### 3. CLI Flags (Non-Interactive)
 
 ```powershell
 # Change port to 10808 and protocol to socks5
@@ -52,33 +95,43 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\muse-proxy.ps1 configure
 # Set a manual .exe path
 .\muse-proxy.ps1 configure -ExePath "C:\Path\To\Muse.exe"
 
-# Reset back to auto-detection
+# Switch back to automatic .exe detection
 .\muse-proxy.ps1 configure -AutoDetectExe
 ```
 
-### Environment Variable Overrides
+### 4. Environment Variable Overrides
 
-You can also override settings per session:
-- `MUSE_PROXY_HOST`
-- `MUSE_PROXY_PORT`
-- `MUSE_PROXY_PROTOCOL` (`http` or `socks5`)
-- `MUSE_HTTP_PROXY`
-- `MUSE_ALL_PROXY`
-- `MUSE_NO_PROXY`
-- `MUSE_EXE`
+| Variable | Example | Purpose |
+| :--- | :--- | :--- |
+| `MUSE_PROXY_HOST` | `127.0.0.1` | Override proxy host |
+| `MUSE_PROXY_PORT` | `7890` | Override proxy port |
+| `MUSE_PROXY_PROTOCOL` | `http` / `socks5` | Override proxy protocol |
+| `MUSE_HTTP_PROXY` | `http://127.0.0.1:7890` | Full HTTP/HTTPS proxy URL |
+| `MUSE_ALL_PROXY` | `socks5://127.0.0.1:7890` | Full `ALL_PROXY` URL |
+| `MUSE_NO_PROXY` | `localhost,127.0.0.1,::1` | Bypass list |
+| `MUSE_EXE` | `C:\...\Muse.Root.exe` | Override executable path |
 
-## Commands
+---
 
-```powershell
-.\muse-proxy.ps1 start      # Stop existing Muse processes and launch via proxy
-.\muse-proxy.ps1 stop       # Stop running Muse processes
-.\muse-proxy.ps1 restart    # Restart Muse via proxy
-.\muse-proxy.ps1 status     # Show resolved exe, proxy URL, and running PIDs
-.\muse-proxy.ps1 log        # Tail %LOCALAPPDATA%\muse-proxy\Logs\muse-proxy.log
-.\muse-proxy.ps1 configure  # Interactive or CLI configuration
-.\muse-proxy.ps1 shortcut   # Regenerate "Muse with proxy.lnk"
-```
+## CLI Commands
 
-## How It Works
+| Command | Action |
+| :--- | :--- |
+| `.\muse-proxy.ps1 start` | Stop existing Muse processes and launch with proxy |
+| `.\muse-proxy.ps1 stop` | Stop all running Muse processes |
+| `.\muse-proxy.ps1 restart` | Restart Muse with proxy |
+| `.\muse-proxy.ps1 status` | Show active proxy URL, resolved `.exe`, and running PIDs |
+| `.\muse-proxy.ps1 log` | Stream `%LOCALAPPDATA%\muse-proxy\Logs\muse-proxy.log` |
+| `.\muse-proxy.ps1 configure` | Run interactive setup or apply CLI config flags |
+| `.\muse-proxy.ps1 shortcut` | Regenerate `Muse with proxy.lnk` |
 
-For Microsoft Store (`Appx` / `MSIX`) apps launched via `shell:AppsFolder\...`, child processes inherit user environment variables from Explorer rather than the calling terminal. `muse-proxy.ps1` temporarily sets the proxy variables in `HKCU:\Environment`, broadcasts `WM_SETTINGCHANGE`, launches `Facebook.Muse`, waits for `Muse.Root.exe` to start, and immediately restores `HKCU:\Environment` to its previous state.
+---
+
+## Troubleshooting
+
+- **Warning: `Local proxy ... does not appear to be listening`**  
+  Make sure your proxy app (`pattng`, Clash, v2rayN, etc.) is running and listening on the configured port.
+- **Store app not found**  
+  Ensure **Muse** is installed from Microsoft Store, or run `configure.bat` and paste the `.exe` path manually.
+- **Check logs**  
+  Run `.\muse-proxy.ps1 log` to inspect launch events and PIDs.
